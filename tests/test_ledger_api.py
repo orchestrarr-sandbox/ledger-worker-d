@@ -1,0 +1,24 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import app as ledger
+
+
+def client():
+    ledger.ENTRIES.clear()
+    return ledger.app.test_client()
+
+
+def test_the_total_is_written_with_two_decimals():
+    c = client()
+    c.post("/entries", json={"amount": 5, "kind": "credit"})
+    c.post("/entries", json={"amount": 2.5, "kind": "credit"})
+    assert c.get("/total").get_json() == {"total": "7.50"}
+
+
+def test_a_name_is_escaped():
+    assert client().get("/hello/<b>").get_data(as_text=True) == "Hello &lt;b&gt;"
+
+
+def test_the_ledger_is_opened_when_it_serves():
+    client().get("/health")
+    assert isinstance(ledger.app.config.get("OPENED_AT"), int)
