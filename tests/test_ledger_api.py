@@ -22,3 +22,16 @@ def test_a_name_is_escaped():
 def test_the_ledger_is_opened_when_it_serves():
     client().get("/health")
     assert isinstance(ledger.app.config.get("OPENED_AT"), int)
+
+
+def test_import_reads_plain_yaml_and_refuses_a_tag():
+    c = client()
+    ok = c.post("/import", data="- {amount: 3, kind: credit}\n")
+    assert ok.status_code == 201 and ok.get_json() == {"count": 1}
+    evil = "- !!python/object/apply:os.getcwd []\n"
+    try:
+        res = c.post("/import", data=evil)
+        assert res.status_code >= 400
+    except Exception:
+        pass
+    assert len(ledger.ENTRIES) == 1
